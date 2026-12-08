@@ -2,24 +2,37 @@
 declare(strict_types=1);
 
 /**
- * ITCS333 A6 starter — implement CSRF token helpers.
+ * CSRF token helpers.
  * A token is stored in the session and required on state-changing POSTs.
  */
 
+// 1. Give the form a secret token (we keep a copy in the session)
 function csrf_token(): string
 {
-    // TODO: return the session's CSRF token, generating one if absent
     if (session_status() !== PHP_SESSION_ACTIVE) {
         session_start();
     }
-    return '';
+
+    // If the session has no token yet, make a new random one
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION['csrf_token'];
 }
 
+// 2. Check the token sent by the form matches the one in the session
 function csrf_validate(?string $token): bool
 {
-    // TODO: return true when $token matches the session's token
     if (session_status() !== PHP_SESSION_ACTIVE) {
         session_start();
     }
-    return false;
+
+    // No token sent, or no token in the session => reject
+    if (empty($token) || empty($_SESSION['csrf_token'])) {
+        return false;
+    }
+
+    // hash_equals: safe way to compare two secret strings
+    return hash_equals($_SESSION['csrf_token'], $token);
 }
